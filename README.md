@@ -9,7 +9,7 @@ Formula flashcards for first-year engineering - the formulas keep escaping, so c
 - Built-in deck of 21 cards across physics, math and chemistry (equations of motion, quadratic formula, ideal gas law and friends)
 - Tap a card to flip it and reveal the formula plus what every symbol means
 - Mark "I know this one" or "Still learning" - progress bar tracks how much of the deck you have mastered
-- Shuffle the deck, filter by subject, add your own cards
+- Shuffle the deck, filter by subject, add your own cards, and export or import a JSON backup so the cards you wrote survive a cleared browser
 - Everything stays in your browser (localStorage) - no account, no sync, no tracking
 
 ## Stack

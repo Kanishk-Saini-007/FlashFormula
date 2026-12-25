@@ -105,6 +105,9 @@ footer{color:var(--mut);font-size:13px;margin-top:24px;padding-top:14px;border-t
 <div class="row">
   <button class="ghost" id="shuffle">Shuffle deck</button>
   <button class="ghost" id="reset">Reset progress</button>
+  <button class="ghost" id="export">Export backup</button>
+  <button class="ghost" id="import">Import backup</button>
+  <input type="file" id="file" accept="application/json,.json" hidden>
 </div>
 
 <details>
@@ -242,6 +245,46 @@ $('#shuffle').onclick=()=>{
 $('#reset').onclick=()=>{
   if(!state.known.length)return;
   if(confirm('Mark every card as not known yet?')){state.known=[];save();render();}
+};
+function cleanImport(data){
+  if(!data||!Array.isArray(data.custom))throw Error('No flashcards found in that file.');
+  const cats=['Physics','Math','Chemistry'], out=[], seen=new Set();
+  for(const c of data.custom){
+    if(!c)throw Error('A card in that file is unreadable.');
+    const cat=cats.includes(c.c)?c.c:'Physics',
+      n=String(c.n||'').trim().slice(0,80),
+      f=String(c.f||'').trim().slice(0,80),
+      w=String(c.w||'').trim().slice(0,120);
+    if(!n||!f)throw Error('A card in that file is missing its name or formula.');
+    const key=cat+'|'+n;
+    if(seen.has(key))throw Error('Two cards in that file share the name '+n+'.');
+    seen.add(key);
+    out.push({c:cat,n:n,f:f,w:w,h:'Your own card'});
+  }
+  const known=Array.isArray(data.known)?data.known.filter(x=>typeof x==='string').slice(0,2000):[];
+  return {custom:out,known:known};
+}
+$('#export').onclick=()=>{
+  const payload={version:1,known:state.known,custom:state.custom.map(c=>({c:c.c,n:c.n,f:c.f,w:c.w}))};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='flashformula-backup.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$('#import').onclick=()=>$('#file').click();
+$('#file').onchange=()=>{
+  const f=$('#file').files[0];if(!f)return;
+  if(f.size>1000000){alert('That file is larger than 1 MB. Choose a FlashFormula backup.');$('#file').value='';return;}
+  const r=new FileReader();
+  r.onload=()=>{
+    let got;
+    try{got=cleanImport(JSON.parse(r.result));}
+    catch(err){alert('That file could not be read: '+err.message);$('#file').value='';return;}
+    if(!confirm('Replace your '+state.custom.length+' own cards and progress with '+got.custom.length+' cards from this backup?')){$('#file').value='';return;}
+    state.custom=got.custom;state.known=got.known;state.order=null;save();rebuildOrder();render();
+    $('#file').value='';
+  };
+  r.readAsText(f);
 };
 $('#addForm').onsubmit=e=>{
   e.preventDefault();
